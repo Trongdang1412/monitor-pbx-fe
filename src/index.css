@@ -161,12 +161,51 @@ input:focus, select:focus { outline: 2px solid #bfdbfe; border-color: #93c5fd; }
 .small { font-size: 12px; font-weight: 400; }
 .error { background: #fee2e2; color: #b91c1c; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; }
 
+/* ---- Người dùng đang đăng nhập (cuối sidebar) ---- */
+.user-box {
+  margin-top: auto;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.user-name { font-weight: 600; overflow-wrap: anywhere; }
+.user-box .logout { width: 100%; margin-top: 4px; }
+
+/* ---- Trang đăng nhập ---- */
+.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.login-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 6px 24px rgba(37, 99, 235, .08);
+}
+.login-card .brand { padding: 0; }
+.login-card h1 { margin: 0; font-size: 1.35rem; }
+.login-card .error { margin: 0; }
+.login-card button { padding: 9px 14px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 500; }
+.field input { padding: 9px 10px; font-size: 14px; }
+
 @media (max-width: 900px) {
   .layout { flex-direction: column; }
   .sidebar { width: 100%; height: auto; position: static; flex-direction: row; align-items: center; padding: 10px 16px; }
   .sidebar nav { display: flex; gap: 4px; }
   .brand { padding: 0 16px 0 0; }
   .sidebar-foot { display: none; }
+  .sidebar { flex-wrap: wrap; row-gap: 8px; }
+  .user-box { margin: 0 0 0 auto; padding: 0; border: 0; flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
+  .user-box .user-name { white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  .user-box .muted { display: none; }
+  .user-box .logout { width: auto; margin: 0; padding: 5px 10px; }
   .main { padding: 16px; }
   .grid-2 { grid-template-columns: 1fr; }
   .bar-row { grid-template-columns: 120px 1fr 40px; }
