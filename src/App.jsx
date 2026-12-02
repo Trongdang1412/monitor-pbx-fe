@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Dashboard from './pages/Dashboard.jsx';
 import CdrPage from './pages/CdrPage.jsx';
+import UsersPage from './pages/UsersPage.jsx';
+import Login from './pages/Login.jsx';
+import { ROLE_BADGE, ROLE_LABEL, apiGet, apiPost, hasRole } from './api.js';
 
+// minRole: role thấp nhất được thấy mục này trên menu (quyền thật do backend kiểm tra)
 const PAGES = [
-  { key: 'dashboard', label: 'Dashboard', icon: '▦' },
-  { key: 'cdr', label: 'CDR', icon: '☰' },
+  { key: 'dashboard', label: 'Dashboard', icon: '▦', minRole: 'viewer' },
+  { key: 'cdr', label: 'CDR', icon: '☰', minRole: 'viewer' },
+  { key: 'users', label: 'Người dùng', icon: '☺', minRole: 'admin' },
 ];
 
-// Điều hướng đơn giản bằng hash (#dashboard, #cdr)
+// Điều hướng đơn giản bằng hash (#dashboard, #cdr, #users)
 function usePage() {
   const read = () => (window.location.hash.replace('#', '') || 'dashboard');
   const [page, setPage] = useState(read);
@@ -20,7 +25,69 @@ function usePage() {
 }
 
 export default function App() {
-  const page = usePage();
+  // undefined = đang kiểm tra phiên, null = chưa đăng nhập
+  const [user, setUser] = useState(undefined);
+  const [bootError, setBootError] = useState('');
+
+  const checkSession = useCallback(() => {
+    apiGet('/me')
+      .then((u) => {
+        setBootError('');
+        setUser(u);
+      })
+      .catch((e) => {
+        if (e.status === 401) {
+          setBootError('');
+          setUser(null);
+        } else {
+          setBootError(e.message); // backend/DB chưa sẵn sàng: hiện thông báo, tự thử lại
+        }
+      });
+  }, []);
+
+  useEffect(() => {
+    checkSession();
+  }, [checkSession]);
+
+  // Backend chưa sẵn sàng lúc tải trang: thử lại mỗi 5 giây
+  useEffect(() => {
+    if (!bootError) return undefined;
+    const t = setTimeout(checkSession, 5000);
+    return () => clearTimeout(t);
+  }, [bootError, checkSession]);
+
+  // Bất kỳ API nào trả 401 (phiên hết hạn, bị đăng xuất từ nơi khác...) -> về trang đăng nhập
+  useEffect(() => {
+    const onUnauthorized = () => setUser(null);
+    window.addEventListener('auth:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
+  }, []);
+
+  const logout = useCallback(() => {
+    apiPost('/logout')
+      .catch(() => {}) // dù lỗi vẫn về trang đăng nhập
+      .finally(() => setUser(null));
+  }, []);
+
+  if (user === undefined) {
+    return (
+      <div className="login-page">
+        <div className="login-card">
+          {bootError ? <div className="error">{bootError}</div> : <span className="muted">Đang tải...</span>}
+        </div>
+      </div>
+    );
+  }
+  if (user === null) return <Login onLogin={setUser} />;
+
+  return <Shell user={user} onLogout={logout} />;
+}
+
+function Shell({ user, onLogout }) {
+  const hashPage = usePage();
+  const pages = PAGES.filter((p) => hasRole(user, p.minRole));
+  const page = pages.some((p) => p.key === hashPage) ? hashPage : 'dashboard';
+
   return (
     <div className="layout">
       <aside className="sidebar">
@@ -28,16 +95,27 @@ export default function App() {
           <span className="brand-dot">☎</span> Monitor PBX
         </div>
         <nav>
-          {PAGES.map((p) => (
+          {pages.map((p) => (
             <a key={p.key} href={`#${p.key}`} className={`nav-item${page === p.key ? ' active' : ''}`}>
               <span className="nav-icon">{p.icon}</span>
               {p.label}
             </a>
           ))}
         </nav>
-        <div className="sidebar-foot">Lab · v1.0</div>
+        <div className="user-box">
+          <div className="user-name">{user.full_name || user.username}</div>
+          <span className={`badge ${ROLE_BADGE[user.role] || 'badge-blue'}`}>{ROLE_LABEL[user.role] || user.role}</span>
+          {user.role === 'agent' && <div className="muted small">Máy lẻ {user.extension}</div>}
+          <button className="btn-ghost logout" onClick={onLogout}>
+            Đăng xuất
+          </button>
+        </div>
       </aside>
-      <main className="main">{page === 'cdr' ? <CdrPage /> : <Dashboard />}</main>
+      <main className="main">
+        {page === 'cdr' && <CdrPage />}
+        {page === 'users' && <UsersPage />}
+        {page === 'dashboard' && <Dashboard />}
+      </main>
     </div>
   );
 }

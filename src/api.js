@@ -8,23 +8,59 @@ export async function apiGet(path, params = {}) {
     if (v !== '' && v !== null && v !== undefined) qs.append(k, v);
   }
   const url = `${BASE}/api${path}${qs.toString() ? `?${qs}` : ''}`;
+  return request(url);
+}
+
+// POST JSON (đăng nhập, đăng xuất...)
+export async function apiPost(path, data) {
+  return request(`${BASE}/api${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: data === undefined ? undefined : JSON.stringify(data),
+  });
+}
+
+// Lỗi có kèm mã HTTP để giao diện phân biệt 401 / 503...
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// Cookie đăng nhập (HttpOnly) do trình duyệt tự gửi. Backend khác origin (VITE_API_URL) thì cần 'include'.
+const CREDENTIALS = BASE ? 'include' : 'same-origin';
+
+async function request(url, options = {}) {
   let res;
   try {
-    res = await fetch(url);
+    res = await fetch(url, { credentials: CREDENTIALS, ...options });
   } catch {
-    throw new Error('Không kết nối được backend');
+    throw new ApiError(0, 'Không kết nối được backend');
+  }
+  if (res.status === 204) return null;
+  // 401: chưa đăng nhập hoặc phiên hết hạn -> App tự chuyển về trang đăng nhập
+  if (res.status === 401) {
+    let msg = 'Phiên đăng nhập đã hết hạn';
+    try {
+      msg = (await res.json())?.error || msg;
+    } catch {
+      // bỏ qua
+    }
+    window.dispatchEvent(new Event('auth:unauthorized'));
+    throw new ApiError(401, msg);
   }
   // 502/503/504: backend hoặc database chưa sẵn sàng -> giao diện vẫn hiển thị, chỉ báo không có dữ liệu
   if ([502, 503, 504].includes(res.status)) {
-    throw new Error(`Backend chưa sẵn sàng (HTTP ${res.status}), đang thử lại...`);
+    throw new ApiError(res.status, `Backend chưa sẵn sàng (HTTP ${res.status}), đang thử lại...`);
   }
   let body;
   try {
     body = await res.json();
   } catch {
-    throw new Error(`Phản hồi không hợp lệ từ backend (HTTP ${res.status})`);
+    throw new ApiError(res.status, `Phản hồi không hợp lệ từ backend (HTTP ${res.status})`);
   }
-  if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, body?.error || `HTTP ${res.status}`);
   return body;
 }
 
@@ -55,5 +91,23 @@ export function startOfToday() {
   d.setHours(0, 0, 0, 0);
   return d;
 }
+
+// ---- phân quyền (khớp với backend) ----
+export const ROLE_LABEL = {
+  superadmin: 'Quản trị cấp cao',
+  admin: 'Quản trị viên',
+  viewer: 'Người xem',
+  agent: 'Nhân viên',
+};
+export const ROLE_BADGE = {
+  superadmin: 'badge-red',
+  admin: 'badge-amber',
+  viewer: 'badge-blue',
+  agent: 'badge-green',
+};
+const ROLE_LEVEL = { superadmin: 3, admin: 2, viewer: 1, agent: 1 };
+
+// Chỉ dùng để ẩn/hiện giao diện; quyền thật do backend kiểm tra.
+export const hasRole = (user, minRole) => (ROLE_LEVEL[user?.role] ?? 0) >= ROLE_LEVEL[minRole];
 
 export const SIDE_LABEL = { CALLER: 'Người gọi', CALLEE: 'Người nghe', SYSTEM: 'Hệ thống' };
