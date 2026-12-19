@@ -14,5 +14,5 @@ service:
 
 ingress:
   enabled: false
-  className: nginx
-  host: do2606-trongdc-monitor-pbx.do2606.click
+  className: traefik
+  host: monitor-pbx.trongdc.com
