@@ -12,6 +12,6 @@ service:
   type: ClusterIP
 
 ingress:
-  enabled: false
+  enabled: true
   className: traefik
   host: monitor-pbx.trongdc.com
