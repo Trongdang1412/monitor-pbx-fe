@@ -11,14 +11,18 @@ export async function apiGet(path, params = {}) {
   return request(url);
 }
 
-// POST JSON (đăng nhập, đăng xuất...)
-export async function apiPost(path, data) {
+// Gửi JSON
+async function send(method, path, data) {
   return request(`${BASE}/api${path}`, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: data === undefined ? undefined : JSON.stringify(data),
   });
 }
+
+export const apiPost = (path, data) => send('POST', path, data);
+export const apiPut = (path, data) => send('PUT', path, data);
+export const apiDelete = (path) => send('DELETE', path);
 
 // Lỗi có kèm mã HTTP để giao diện phân biệt 401 / 503...
 export class ApiError extends Error {
@@ -105,7 +109,7 @@ export const ROLE_BADGE = {
   viewer: 'badge-blue',
   agent: 'badge-green',
 };
-const ROLE_LEVEL = { superadmin: 3, admin: 2, viewer: 1, agent: 1 };
+export const ROLE_LEVEL = { superadmin: 3, admin: 2, viewer: 1, agent: 1 };
 
 // Chỉ dùng để ẩn/hiện giao diện; quyền thật do backend kiểm tra.
 export const hasRole = (user, minRole) => (ROLE_LEVEL[user?.role] ?? 0) >= ROLE_LEVEL[minRole];

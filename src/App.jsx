@@ -3,6 +3,8 @@ import Dashboard from './pages/Dashboard.jsx';
 import CdrPage from './pages/CdrPage.jsx';
 import UsersPage from './pages/UsersPage.jsx';
 import Login from './pages/Login.jsx';
+import ChangePasswordForm from './pages/ChangePassword.jsx';
+import Modal from './Modal.jsx';
 import { ROLE_BADGE, ROLE_LABEL, apiGet, apiPost, hasRole } from './api.js';
 
 // minRole: role thấp nhất được thấy mục này trên menu (quyền thật do backend kiểm tra)
@@ -78,11 +80,32 @@ export default function App() {
   }
   if (user === null) return <Login onLogin={setUser} />;
 
+  // Đang dùng mật khẩu tạm: phải đổi xong mới vào được (backend cũng chặn các API khác)
+  if (user.must_change_password) {
+    return (
+      <div className="login-page">
+        <div className="login-card">
+          <div className="brand">
+            <span className="brand-dot">☎</span> Monitor PBX
+          </div>
+          <h1>Đổi mật khẩu</h1>
+          <div className="muted">Bạn đang dùng mật khẩu tạm. Hãy đặt mật khẩu riêng để tiếp tục.</div>
+          <ChangePasswordForm
+            onDone={() => setUser({ ...user, must_change_password: false })}
+            onCancel={logout}
+            cancelLabel="Đăng xuất"
+          />
+        </div>
+      </div>
+    );
+  }
+
   return <Shell user={user} onLogout={logout} />;
 }
 
 function Shell({ user, onLogout }) {
   const hashPage = usePage();
+  const [changingPassword, setChangingPassword] = useState(false);
   const pages = PAGES.filter((p) => hasRole(user, p.minRole));
   const page = pages.some((p) => p.key === hashPage) ? hashPage : 'dashboard';
 
@@ -103,17 +126,26 @@ function Shell({ user, onLogout }) {
         <div className="user-box">
           <div className="user-name">{user.full_name || user.username}</div>
           <span className={`badge ${ROLE_BADGE[user.role] || 'badge-blue'}`}>{ROLE_LABEL[user.role] || user.role}</span>
+          {user.customer_name && <div className="muted small">{user.customer_code} - {user.customer_name}</div>}
           {user.role === 'agent' && <div className="muted small">Máy lẻ {user.extension}</div>}
+          <button className="btn-ghost logout" onClick={() => setChangingPassword(true)}>
+            Đổi mật khẩu
+          </button>
           <button className="btn-ghost logout" onClick={onLogout}>
             Đăng xuất
           </button>
         </div>
       </aside>
       <main className="main">
-        {page === 'cdr' && <CdrPage />}
-        {page === 'users' && <UsersPage />}
-        {page === 'dashboard' && <Dashboard />}
+        {page === 'cdr' && <CdrPage user={user} />}
+        {page === 'users' && <UsersPage me={user} />}
+        {page === 'dashboard' && <Dashboard user={user} />}
       </main>
+      {changingPassword && (
+        <Modal title="Đổi mật khẩu" onClose={() => setChangingPassword(false)}>
+          <ChangePasswordForm onDone={() => setChangingPassword(false)} onCancel={() => setChangingPassword(false)} />
+        </Modal>
+      )}
     </div>
   );
 }

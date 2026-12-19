@@ -12,7 +12,7 @@ function initFilters() {
   return { ...EMPTY, from: toLocalInput(new Date(Date.now() - 7 * 24 * 3600e3)) };
 }
 
-export default function CdrPage() {
+export default function CdrPage({ user }) {
   const [customers, setCustomers] = useState([]);
   const [causes, setCauses] = useState([]);
   const [form, setForm] = useState(initFilters);
@@ -67,12 +67,14 @@ export default function CdrPage() {
       <form className="card filters" onSubmit={submit}>
         <label>Từ<input type="datetime-local" value={form.from} onChange={set('from')} /></label>
         <label>Đến<input type="datetime-local" value={form.to} onChange={set('to')} /></label>
-        <label>Khách hàng
-          <select value={form.customer_id} onChange={set('customer_id')}>
-            <option value="">Tất cả</option>
-            {customers.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
-          </select>
-        </label>
+        {user.role === 'superadmin' && (
+          <label>Khách hàng
+            <select value={form.customer_id} onChange={set('customer_id')}>
+              <option value="">Tất cả</option>
+              {customers.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
+            </select>
+          </label>
+        )}
         <label>Caller<input value={form.caller} onChange={set('caller')} placeholder="Số gọi" /></label>
         <label>Callee<input value={form.callee} onChange={set('callee')} placeholder="Số nhận" /></label>
         <label>Hangup Cause

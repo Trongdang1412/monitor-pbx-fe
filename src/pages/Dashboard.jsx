@@ -35,7 +35,8 @@ function SummaryCards({ s }) {
   );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ user }) {
+  const isSuper = user.role === 'superadmin'; // tài khoản của khách hàng chỉ có dữ liệu của khách hàng mình
   const [customers, setCustomers] = useState([]);
   const [customerId, setCustomerId] = useState('');
   const [ccu, setCcu] = useState(null);
@@ -94,10 +95,12 @@ export default function Dashboard() {
           <h1>Dashboard</h1>
           <div className="muted">Giám sát tổng đài realtime · tự làm mới mỗi 5 giây</div>
         </div>
-        <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-          <option value="">Tất cả khách hàng</option>
-          {customers.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
-        </select>
+        {isSuper && (
+          <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+            <option value="">Tất cả khách hàng</option>
+            {customers.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
+          </select>
+        )}
       </header>
 
       {error && <div className="error">Lỗi: {error}</div>}
