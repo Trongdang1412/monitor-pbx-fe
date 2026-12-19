@@ -9,8 +9,7 @@ imagePullSecrets:
 # Mở bằng NodePort: http://<IP node>:30080
 # Khi cụm có Ingress Controller: đổi về ClusterIP và bật ingress
 service:
-  type: NodePort
-  nodePort: 30080
+  type: ClusterIP
 
 ingress:
   enabled: false
