@@ -1,0 +1,18 @@
+# Cấu hình cho cụm on-prem
+image:
+  repository: 040954566426.dkr.ecr.ap-southeast-1.amazonaws.com/do2606/trongdc-monitor-pbx-fe
+
+# Cụm on-prem không có IAM role như EKS nên phải có secret để kéo image từ ECR
+imagePullSecrets:
+  - name: ecr-cred
+
+# Mở bằng NodePort: http://<IP node>:30080
+# Khi cụm có Ingress Controller: đổi về ClusterIP và bật ingress
+service:
+  type: NodePort
+  nodePort: 30080
+
+ingress:
+  enabled: false
+  className: nginx
+  host: do2606-trongdc-monitor-pbx.do2606.click

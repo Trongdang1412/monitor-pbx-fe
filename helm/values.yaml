@@ -1,0 +1,53 @@
+# Giá trị mặc định của chart. Cấu hình riêng cho cụm nằm ở values-edit.yaml
+replicaCount: 1
+
+image:
+  repository: monitor-pbx-fe
+  tag: ""                # bắt buộc truyền khi deploy: --set-string image.tag=...
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 101         # user của image nginx-unprivileged
+
+containerPort: 8080
+
+service:
+  type: ClusterIP
+  port: 80
+  nodePort: null         # chỉ dùng khi type=NodePort; để trống thì K8s tự cấp
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""
+  tls: []
+
+# Backend cùng namespace. Chưa cần tồn tại khi deploy frontend
+backend:
+  service: trongdc-monitor-pbx-be
+  port: 80
+clusterDomain: cluster.local
+
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  periodSeconds: 10
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 20
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

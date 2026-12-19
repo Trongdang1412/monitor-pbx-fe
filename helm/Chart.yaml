@@ -1,0 +1,6 @@
+apiVersion: v2
+name: monitor-pbx-fe
+description: Monitor PBX (fe)
+type: application
+version: 0.2.0
+appVersion: "1.1"
