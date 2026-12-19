@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { apiPost } from '../api.js';
 
+// Không kết nối được (0) hoặc backend/DB chưa sẵn sàng
+const UNAVAILABLE = [0, 502, 503, 504];
+
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -15,8 +18,12 @@ export default function Login({ onLogin }) {
       const user = await apiPost('/login', { username: username.trim(), password });
       onLogin(user);
     } catch (err) {
-      setError(err.message);
-      setPassword('');
+      if (UNAVAILABLE.includes(err.status)) {
+        setError('Temporarily Unavailable'); // giữ lại mật khẩu để bấm thử lại
+      } else {
+        setError(err.message);
+        setPassword('');
+      }
       setSubmitting(false);
     }
   }

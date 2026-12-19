@@ -27,21 +27,19 @@ function usePage() {
 export default function App() {
   // undefined = đang kiểm tra phiên, null = chưa đăng nhập
   const [user, setUser] = useState(undefined);
-  const [bootError, setBootError] = useState('');
+  // true = chưa hỏi được backend về phiên đăng nhập (backend/DB chưa sẵn sàng)
+  const [backendDown, setBackendDown] = useState(false);
 
   const checkSession = useCallback(() => {
     apiGet('/me')
       .then((u) => {
-        setBootError('');
+        setBackendDown(false);
         setUser(u);
       })
       .catch((e) => {
-        if (e.status === 401) {
-          setBootError('');
-          setUser(null);
-        } else {
-          setBootError(e.message); // backend/DB chưa sẵn sàng: hiện thông báo, tự thử lại
-        }
+        // Lỗi gì cũng hiện trang đăng nhập, backend chưa sẵn sàng thì thử lại ngầm
+        setBackendDown(e.status !== 401);
+        setUser(null);
       });
   }, []);
 
@@ -49,12 +47,12 @@ export default function App() {
     checkSession();
   }, [checkSession]);
 
-  // Backend chưa sẵn sàng lúc tải trang: thử lại mỗi 5 giây
+  // Backend chưa sẵn sàng lúc tải trang: thử lại mỗi 5 giây để khôi phục phiên cũ (nếu còn)
   useEffect(() => {
-    if (!bootError) return undefined;
-    const t = setTimeout(checkSession, 5000);
-    return () => clearTimeout(t);
-  }, [bootError, checkSession]);
+    if (!backendDown || user) return undefined;
+    const t = setInterval(checkSession, 5000);
+    return () => clearInterval(t);
+  }, [backendDown, user, checkSession]);
 
   // Bất kỳ API nào trả 401 (phiên hết hạn, bị đăng xuất từ nơi khác...) -> về trang đăng nhập
   useEffect(() => {
@@ -73,7 +71,7 @@ export default function App() {
     return (
       <div className="login-page">
         <div className="login-card">
-          {bootError ? <div className="error">{bootError}</div> : <span className="muted">Đang tải...</span>}
+          <span className="muted">Đang tải...</span>
         </div>
       </div>
     );
